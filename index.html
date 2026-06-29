@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order Ticket</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+  :root{
+    --paper:#F2ECDD;
+    --paper-deep:#EAE1CB;
+    --ink:#2B2118;
+    --ink-soft:#5B4F40;
+    --kraft:#8B6F47;
+    --stamp:#B5482A;
+    --stamp-deep:#8C3419;
+    --sage:#5E7C5A;
+    --sage-deep:#3F5A3C;
+    --mustard:#C98E2E;
+    --line: rgba(43,33,24,0.18);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'JetBrains Mono', monospace;
+  }
+
+  .book{
+    max-width:720px;
+    margin:0 auto;
+    padding:30px 20px 90px;
+  }
+
+  header{ margin-bottom:22px; }
+  .eyebrow{
+    font-size:12px;
+    letter-spacing:0.18em;
+    text-transform:uppercase;
+    color:var(--stamp);
+    font-weight:700;
+    margin:0 0 8px;
+  }
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:36px;
+    line-height:1.05;
+    margin:0 0 10px;
+  }
+  .sub{
+    font-size:13px;
+    color:var(--ink-soft);
+    margin:0;
+    line-height:1.5;
+  }
+
+  .deck{
+    background:var(--paper);
+    border:1.5px solid var(--ink);
+    border-radius:10px;
+    padding:6px 0 0;
+  }
+
+  .categories{ padding:10px 20px 14px; }
+  .category{ margin-bottom:4px; }
+  .category-head{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:14px 0 8px;
+  }
+  .category-head .name{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:14.5px;
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+    color:var(--kraft);
+    white-space:nowrap;
+  }
+  .perf{
+    flex:1;
+    height:0;
+    border-top:2px dashed var(--line);
+  }
+
+  .item-row{
+    display:grid;
+    grid-template-columns:26px 1fr 86px;
+    align-items:center;
+    gap:10px;
+    padding:7px 2px;
+    border-bottom:1px solid var(--line);
+  }
+  .item-row:last-child{ border-bottom:none; }
+
+  .item-row input[type="checkbox"]{
+    width:19px; height:19px;
+    accent-color:var(--sage-deep);
+    cursor:pointer;
+    margin:0;
+  }
+  .item-label{
+    font-size:13.5px;
+    cursor:pointer;
+    line-height:1.3;
+  }
+  .item-row.checked .item-label{
+    color:var(--sage-deep);
+    font-weight:700;
+  }
+  .item-row.checked{
+    background:rgba(94,124,90,0.07);
+    border-radius:6px;
+  }
+  .qty-input{
+    width:100%;
+    font-family:'JetBrains Mono', monospace;
+    font-size:16px;
+    text-align:center;
+    background:var(--paper-deep);
+    border:1px solid var(--line);
+    border-radius:5px;
+    padding:5px 4px;
+    color:var(--ink);
+  }
+  .qty-input::placeholder{ color:#a89c87; }
+  .qty-input:focus{ outline:none; border-color:var(--mustard); }
+
+  .ticket-bar{
+    position:sticky;
+    bottom:14px;
+    margin-top:16px;
+    display:flex;
+    justify-content:center;
+  }
+  .ticket-bar button{
+    font-family:'JetBrains Mono', monospace;
+    font-weight:700;
+    font-size:14px;
+    letter-spacing:0.03em;
+    background:var(--ink);
+    color:var(--paper);
+    border:none;
+    border-radius:999px;
+    padding:14px 28px;
+    cursor:pointer;
+    box-shadow:0 6px 16px rgba(43,33,24,0.25);
+  }
+  .ticket-bar button:hover{ background:var(--stamp-deep); }
+  .ticket-bar button span{ color:var(--mustard); }
+
+  .overlay{
+    position:fixed; inset:0;
+    background:rgba(43,33,24,0.55);
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:30px 14px;
+    overflow-y:auto;
+    z-index:50;
+  }
+  .overlay[hidden]{ display:none; }
+
+  .ticket{
+    background:#FAF6EC;
+    width:100%;
+    max-width:380px;
+    max-height:88vh;
+    overflow-y:auto;
+    padding:26px 24px 30px;
+    font-family:'JetBrains Mono', monospace;
+    color:var(--ink);
+    border-radius:10px;
+    border-top:4px dashed var(--stamp);
+    box-shadow:0 10px 30px rgba(0,0,0,0.3);
+    position:relative;
+  }
+  .ticket-close{
+    position:absolute;
+    top:10px;
+    right:10px;
+    width:32px;
+    height:32px;
+    border-radius:50%;
+    border:1.5px solid var(--line);
+    background:var(--paper-deep);
+    color:var(--ink-soft);
+    font-size:16px;
+    line-height:1;
+    cursor:pointer;
+  }
+  .ticket-head{
+    text-align:center;
+    border-bottom:1px dashed var(--line);
+    padding-bottom:12px;
+    margin-bottom:12px;
+    padding-right:30px;
+  }
+  .ticket-head .stamp-name{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:19px;
+  }
+  .ticket-head .stamp-day{
+    font-size:11px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--stamp);
+    margin-top:4px;
+  }
+  .ticket-greeting{
+    font-size:12.5px;
+    color:var(--ink-soft);
+    margin-bottom:10px;
+  }
+  .ticket-cat{
+    font-size:11px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--kraft);
+    margin:14px 0 4px;
+  }
+  .ticket-line{
+    display:flex;
+    justify-content:space-between;
+    font-size:13px;
+    padding:2px 0;
+  }
+  .ticket-line .qty{
+    color:var(--ink-soft);
+    padding-left:10px;
+    white-space:nowrap;
+  }
+  .ticket-empty{
+    text-align:center;
+    color:var(--ink-soft);
+    font-size:13px;
+    padding:18px 0;
+  }
+  .ticket-actions{
+    display:flex;
+    gap:8px;
+    margin-top:18px;
+  }
+  .ticket-actions button{
+    flex:1;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    font-weight:700;
+    padding:10px 0;
+    border-radius:6px;
+    cursor:pointer;
+    border:1.5px solid var(--ink);
+    background:transparent;
+    color:var(--ink);
+  }
+  .ticket-actions button.primary{
+    background:var(--ink);
+    color:var(--paper);
+  }
+  .ticket-actions button.primary:hover{ background:var(--stamp-deep); border-color:var(--stamp-deep); }
+  .ticket-actions button:hover{ background:rgba(43,33,24,0.07); }
+
+  @media (max-width:480px){
+    .book{ padding:20px 12px 80px; }
+    h1{ font-size:28px; }
+    .item-row{ grid-template-columns:22px 1fr 70px; }
+  }
+</style>
+</head>
+<body>
+<div class="book">
+  <header>
+    <p class="eyebrow">Stock check</p>
+    <h1>Order Ticket</h1>
+    <p class="sub">Tick what's running low, note how much you need, then view your ticket and copy it across to Aya.</p>
+  </header>
+
+  <div class="deck">
+    <div class="categories" id="categories"></div>
+  </div>
+
+  <div class="ticket-bar">
+    <button id="viewTicketBtn">View order ticket &mdash; <span id="ticketCount">0</span> item(s)</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="ticket">
+    <button class="ticket-close" id="ticketCloseX" aria-label="Close">&times;</button>
+    <div class="ticket-head">
+      <div class="stamp-name">Order Ticket for Aya</div>
+    </div>
+    <div class="ticket-greeting">Hi Aya, here's what we need ordered:</div>
+    <div id="ticketBody"></div>
+    <div class="ticket-actions">
+      <button id="copyBtn">Copy ticket</button>
+      <button class="primary" id="closeTicketBtn">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = [
+  { cat: "Veg", items: ["Mixed washed salad (large)","Beef tomatoes","Gem lettuce (twin pack)"] },
+  { cat: "Dairy", items: ["Reg semi skimmed milk","Oat milk","Coconut milk","Cheddar slices","Feta","Mozzarella log"] },
+  { cat: "Cakes", items: ["Carrot","Victoria sponge","Coffee and walnut","Red velvet","Gluten free brownies","Vegan bakewell"] },
+  { cat: "Cooked meat", items: ["Charcuterie","Ham"] },
+  { cat: "Uncooked meat", items: ["Boneless skinless chicken thighs (5kg box)","Streaky bacon pack (2.5kg)"] },
+  { cat: "Chutneys and sauces", items: ["Pesto, nut free (1kg)","Pear chutney (2.5kg)","Spiced tomato chutney (1kg)","Mayo (2L or sachets)"] },
+  { cat: "Others / snacks", items: ["Mixed nuts (2kg)","Cocktail olives (2kg)","Gordal olives (150g)","Fairfields crisps (10x)","Kettle crisps 90g"] },
+  { cat: "Dry", items: ["Brown sugar","White sugar","Sweeteners","Hot chocolate","Chai","De-caf","Tea","Cornichons (1.6kg)","Caperberries finos (1.65kg)","Matcha powder"] },
+  { cat: "Drinks", items: ["Ginger beer","Still water Cano 500ml","Sparkling water Cano 500ml","Diet Coke","Regular Coke","Elderflower","Sanpellegrino orange","Sanpellegrino blood orange","Sanpellegrino lemon","Bitter ale beer","Pilsner beer","XPA beer","Cider","Apple juice","Orange juice"] },
+  { cat: "Frozen (Simply ice cream)", items: ["Vanilla","Choc","Strawberries and cream","Raspberry sorbet","Rum and raisin","Peanut brittle"] },
+  { cat: "Non-food", items: ["Smoothie / ice coffee cup 12oz x50","Double wall cups 12oz","Double wall cups 8oz","Napkins","Coffee machine cleaning powder / liquid","Lids for 12oz plastic cups x50","Stirrers","Straws"] }
+];
+
+const state = {};
+
+function itemId(catIdx, itemIdx){ return catIdx + "-" + itemIdx; }
+
+function renderCategories(){
+  const wrap = document.getElementById("categories");
+  wrap.innerHTML = "";
+  DATA.forEach((group, catIdx) => {
+    const catEl = document.createElement("div");
+    catEl.className = "category";
+
+    const head = document.createElement("div");
+    head.className = "category-head";
+    head.innerHTML = '<span class="name">' + group.cat + '</span><span class="perf"></span>';
+    catEl.appendChild(head);
+
+    group.items.forEach((item, itemIdx) => {
+      const id = itemId(catIdx, itemIdx);
+      state[id] = { checked:false, qty:"" };
+
+      const row = document.createElement("div");
+      row.className = "item-row";
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.id = "chk-" + id;
+
+      const label = document.createElement("label");
+      label.className = "item-label";
+      label.setAttribute("for", "chk-" + id);
+      label.textContent = item;
+
+      const qtyInput = document.createElement("input");
+      qtyInput.className = "qty-input";
+      qtyInput.type = "text";
+      qtyInput.placeholder = "qty";
+      qtyInput.inputMode = "decimal";
+
+      checkbox.addEventListener("change", () => {
+        state[id].checked = checkbox.checked;
+        row.classList.toggle("checked", checkbox.checked);
+        updateTicketCount();
+      });
+
+      qtyInput.addEventListener("input", () => {
+        state[id].qty = qtyInput.value;
+      });
+
+      row.appendChild(checkbox);
+      row.appendChild(label);
+      row.appendChild(qtyInput);
+      catEl.appendChild(row);
+    });
+
+    wrap.appendChild(catEl);
+  });
+}
+
+function updateTicketCount(){
+  const count = Object.values(state).filter(e => e.checked).length;
+  document.getElementById("ticketCount").textContent = count;
+}
+
+function openTicket(){
+  const body = document.getElementById("ticketBody");
+  body.innerHTML = "";
+
+  let any = false;
+  DATA.forEach((group, catIdx) => {
+    const lines = [];
+    group.items.forEach((item, itemIdx) => {
+      const id = itemId(catIdx, itemIdx);
+      const entry = state[id];
+      if(entry && entry.checked){
+        lines.push({ item, qty: entry.qty || "" });
+      }
+    });
+    if(lines.length){
+      any = true;
+      const catLabel = document.createElement("div");
+      catLabel.className = "ticket-cat";
+      catLabel.textContent = group.cat;
+      body.appendChild(catLabel);
+      lines.forEach(l => {
+        const line = document.createElement("div");
+        line.className = "ticket-line";
+        line.innerHTML = '<span>' + l.item + '</span><span class="qty">' + (l.qty ? l.qty : "&mdash;") + '</span>';
+        body.appendChild(line);
+      });
+    }
+  });
+
+  if(!any){
+    body.innerHTML = '<p class="ticket-empty">Nothing ticked yet. Go back and flag what we need.</p>';
+  }
+
+  document.getElementById("overlay").hidden = false;
+}
+
+function closeTicket(){
+  document.getElementById("overlay").hidden = true;
+}
+
+function ticketAsText(){
+  let out = "Hi Aya, here's what we need ordered:\n";
+  let any = false;
+  DATA.forEach((group, catIdx) => {
+    const lines = [];
+    group.items.forEach((item, itemIdx) => {
+      const id = itemId(catIdx, itemIdx);
+      const entry = state[id];
+      if(entry && entry.checked){
+        lines.push(item + (entry.qty ? "  x" + entry.qty : ""));
+      }
+    });
+    if(lines.length){
+      any = true;
+      out += "\n" + group.cat + ":\n";
+      lines.forEach(l => out += "- " + l + "\n");
+    }
+  });
+  if(!any) out += "\n(nothing ticked yet)";
+  return out;
+}
+
+function flashCopied(){
+  const btn = document.getElementById("copyBtn");
+  const original = btn.textContent;
+  btn.textContent = "Copied";
+  setTimeout(() => { btn.textContent = original; }, 1400);
+}
+
+function fallbackCopy(text){
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.style.position = "fixed";
+  textarea.style.top = "-1000px";
+  textarea.style.left = "-1000px";
+  document.body.appendChild(textarea);
+  textarea.focus();
+  textarea.select();
+  textarea.setSelectionRange(0, text.length);
+  let ok = false;
+  try{
+    ok = document.execCommand("copy");
+  }catch(e){
+    ok = false;
+  }
+  document.body.removeChild(textarea);
+  return ok;
+}
+
+function showManualCopyBox(text){
+  const body = document.getElementById("ticketBody");
+  const existing = document.getElementById("manualCopyBox");
+  if(existing) existing.remove();
+  const wrap = document.createElement("div");
+  wrap.id = "manualCopyBox";
+  wrap.style.marginTop = "14px";
+  const note = document.createElement("p");
+  note.style.fontSize = "11.5px";
+  note.style.color = "var(--ink-soft)";
+  note.style.margin = "0 0 6px";
+  note.textContent = "Couldn't copy automatically — tap the text below, select all, then copy:";
+  const box = document.createElement("textarea");
+  box.value = text;
+  box.readOnly = true;
+  box.style.width = "100%";
+  box.style.minHeight = "120px";
+  box.style.fontFamily = "'JetBrains Mono', monospace";
+  box.style.fontSize = "16px";
+  box.style.padding = "8px";
+  box.style.border = "1px solid var(--line)";
+  box.style.borderRadius = "6px";
+  box.style.background = "var(--paper-deep)";
+  box.style.color = "var(--ink)";
+  box.addEventListener("click", () => { box.select(); });
+  wrap.appendChild(note);
+  wrap.appendChild(box);
+  body.appendChild(wrap);
+  box.select();
+}
+
+async function copyTicket(){
+  const text = ticketAsText();
+
+  if(navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext){
+    try{
+      await navigator.clipboard.writeText(text);
+      flashCopied();
+      return;
+    }catch(e){
+      // fall through to fallback methods below
+    }
+  }
+
+  if(fallbackCopy(text)){
+    flashCopied();
+    return;
+  }
+
+  showManualCopyBox(text);
+}
+
+document.getElementById("viewTicketBtn").addEventListener("click", openTicket);
+document.getElementById("closeTicketBtn").addEventListener("click", closeTicket);
+document.getElementById("ticketCloseX").addEventListener("click", closeTicket);
+document.getElementById("copyBtn").addEventListener("click", copyTicket);
+document.getElementById("overlay").addEventListener("click", (e) => {
+  if(e.target.id === "overlay") closeTicket();
+});
+
+renderCategories();
+</script>
+</body>
+</html>
